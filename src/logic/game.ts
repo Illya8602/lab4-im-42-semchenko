@@ -66,3 +66,18 @@ export function formatBoard(board: Board): string {
   for (const p of board.piece) grid[p.row][p.col] = "p";
   return grid.map((row) => row.join("")).join("\n");
 }
+
+export function dropPieceSteps(board: Board): Board[] {
+  const steps: Board[] = [board];
+  let current = board;
+  while (true) {
+    const next = stepDown(current);
+    if (next === current) return steps;
+    steps.push(next);
+    current = next;
+  }
+}
+
+export function formatSteps(steps: readonly Board[]): string {
+  return steps.map((b, idx) => `STEP ${idx}\n${formatBoard(b)}`).join("\n");
+}

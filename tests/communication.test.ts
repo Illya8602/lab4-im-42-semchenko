@@ -1,67 +1,56 @@
 import { InputReader, OutputWriter } from "../src/app/ports";
 import { TetrisRunner } from "../src/app/runner";
 
-class MockInputReader implements InputReader {
-  public readCount = 0;
+describe("Communication Layer — DI та mock-обʼєкти бібліотеки Jest", () => {
+  let mockReader: jest.Mocked<InputReader>;
+  let mockWriter: jest.Mocked<OutputWriter>;
 
-  constructor(
-    private readonly content: string,
-    private readonly shouldThrow = false
-  ) {}
+  beforeEach(() => {
+    mockReader = {
+      read: jest.fn(),
+    };
+    mockWriter = {
+      writeLine: jest.fn(),
+      writeError: jest.fn(),
+    };
+  });
 
-  read(): string {
-    this.readCount += 1;
-    if (this.shouldThrow) {
-      throw new Error("Simulated IO failure");
-    }
-    return this.content;
-  }
-}
-
-class MockOutputWriter implements OutputWriter {
-  public readonly lines: string[] = [];
-  public readonly errors: string[] = [];
-
-  writeLine(text: string): void {
-    this.lines.push(text);
-  }
-
-  writeError(message: string): void {
-    this.errors.push(message);
-  }
-}
-
-describe("Communication Layer — DI та власноруч створені mock-класи", () => {
-  test("передає дані з InputReader у логіку та пише результат в OutputWriter", () => {
-    const reader = new MockInputReader(["3 3", ".p.", "...", ".#."].join("\n"));
-    const writer = new MockOutputWriter();
-    const runner = new TetrisRunner(reader, writer);
+  test("у стандартному режимі виводить лише фінальний екран", () => {
+    mockReader.read.mockReturnValue(["3 3", ".p.", "...", ".#."].join("\n"));
+    const runner = new TetrisRunner(mockReader, mockWriter);
 
     expect(runner.run()).toBe(true);
-    expect(reader.readCount).toBe(1);
-    expect(writer.lines).toEqual([["...", ".p.", ".#."].join("\n")]);
-    expect(writer.errors).toEqual([]);
+    expect(mockReader.read).toHaveBeenCalledTimes(1);
+    expect(mockWriter.writeLine).toHaveBeenCalledTimes(1);
+    expect(mockWriter.writeLine).toHaveBeenCalledWith(["...", ".p.", ".#."].join("\n"));
+    expect(mockWriter.writeError).not.toHaveBeenCalled();
   });
 
-  test("при некоректному форматі поля виводить повідомлення про помилку без деталей", () => {
-    const reader = new MockInputReader("3 3\ninvalid_grid");
-    const writer = new MockOutputWriter();
-    const runner = new TetrisRunner(reader, writer);
+  test("у режимі showSteps=true виводить усі кроки від STEP 0 до фінального", () => {
+    mockReader.read.mockReturnValue(["3 3", ".p.", "...", ".#."].join("\n"));
+    const runner = new TetrisRunner(mockReader, mockWriter);
 
-    expect(runner.run()).toBe(false);
-    expect(reader.readCount).toBe(1);
-    expect(writer.lines).toEqual([]);
-    expect(writer.errors).toEqual(["Error"]);
+    expect(runner.run(true)).toBe(true);
+    expect(mockReader.read).toHaveBeenCalledTimes(1);
+    expect(mockWriter.writeLine).toHaveBeenCalledWith(
+      ["STEP 0", ".p.", "...", ".#.", "STEP 1", "...", ".p.", ".#."].join("\n")
+    );
+    expect(mockWriter.writeError).not.toHaveBeenCalled();
   });
 
-  test("при помилці читання з InputReader перехоплює виняток і пише Error", () => {
-    const reader = new MockInputReader("", true);
-    const writer = new MockOutputWriter();
-    const runner = new TetrisRunner(reader, writer);
+  test("при некоректному полі або помилці читання пише Error без деталей", () => {
+    mockReader.read.mockReturnValueOnce("bad_input");
+    const runner = new TetrisRunner(mockReader, mockWriter);
+    expect(runner.run(true)).toBe(false);
 
-    expect(runner.run()).toBe(false);
-    expect(reader.readCount).toBe(1);
-    expect(writer.lines).toEqual([]);
-    expect(writer.errors).toEqual(["Error"]);
+    mockReader.read.mockImplementationOnce(() => {
+      throw new Error("Disk failure");
+    });
+    expect(runner.run(false)).toBe(false);
+
+    expect(mockWriter.writeLine).not.toHaveBeenCalled();
+    expect(mockWriter.writeError).toHaveBeenCalledTimes(2);
+    expect(mockWriter.writeError).toHaveBeenNthCalledWith(1, "Error");
+    expect(mockWriter.writeError).toHaveBeenNthCalledWith(2, "Error");
   });
 });

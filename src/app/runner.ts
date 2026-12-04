@@ -1,4 +1,4 @@
-import { dropPiece, formatBoard, parseBoard } from "../logic/game";
+import { dropPiece, dropPieceSteps, formatBoard, formatSteps, parseBoard } from "../logic/game";
 import { InputReader, OutputWriter } from "./ports";
 
 export class TetrisRunner {
@@ -7,12 +7,17 @@ export class TetrisRunner {
     private readonly writer: OutputWriter
   ) {}
 
-  run(): boolean {
+  run(showSteps = false): boolean {
     try {
       const rawInput = this.reader.read();
       const initialBoard = parseBoard(rawInput);
-      const finalBoard = dropPiece(initialBoard);
-      this.writer.writeLine(formatBoard(finalBoard));
+      if (showSteps) {
+        const steps = dropPieceSteps(initialBoard);
+        this.writer.writeLine(formatSteps(steps));
+      } else {
+        const finalBoard = dropPiece(initialBoard);
+        this.writer.writeLine(formatBoard(finalBoard));
+      }
       return true;
     } catch {
       this.writer.writeError("Error");

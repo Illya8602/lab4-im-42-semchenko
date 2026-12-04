@@ -70,3 +70,54 @@ describe("Logical Layer — приклади з умови та крайові �
     expect(() => parseBoard("2 2\n..\n.#")).toThrow();
   });
 });
+
+import { dropPieceSteps, formatSteps } from "../src/logic/game";
+
+describe("Logical Layer — режим виводу всіх кроків (Tetris++)", () => {
+  test("приклад з PDF (7x8) із STEP 0, STEP 1, STEP 2", () => {
+    const input = [
+      "7 8",
+      "..p.....",
+      ".ppp....",
+      "..p.....",
+      "........",
+      "...#....",
+      "...#...#",
+      "#..#####",
+    ].join("\n");
+
+    const expected = [
+      "STEP 0",
+      "..p.....",
+      ".ppp....",
+      "..p.....",
+      "........",
+      "...#....",
+      "...#...#",
+      "#..#####",
+      "STEP 1",
+      "........",
+      "..p.....",
+      ".ppp....",
+      "..p.....",
+      "...#....",
+      "...#...#",
+      "#..#####",
+      "STEP 2",
+      "........",
+      "........",
+      "..p.....",
+      ".ppp....",
+      "..p#....",
+      "...#...#",
+      "#..#####",
+    ].join("\n");
+
+    expect(formatSteps(dropPieceSteps(parseBoard(input)))).toBe(expected);
+  });
+
+  test("якщо фігура вже на поверхні, повертається лише STEP 0", () => {
+    const input = ["2 2", "..", "p#"].join("\n");
+    expect(formatSteps(dropPieceSteps(parseBoard(input)))).toBe("STEP 0\n..\np#");
+  });
+});
